@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111c2c">
+  <meta name="author" content="Grant Jenkins" />
+  <meta name="description" content="Eleven brick-built stages across land, sky and sea. Race on foot, ride, drive, fly and swim against the clock.">
+  <title>Brick Rush · Stunt Circuit</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/",
+        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="game" aria-label="Brick Rush stunt circuit">
+    <canvas id="world" aria-label="3D stunt circuit"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div id="flash" aria-hidden="true"></div>
+
+    <header class="top">
+      <button id="brand" class="brand" type="button" aria-label="Brick Rush home">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>BRICK <b>RUSH</b><small>STUNT CIRCUIT</small></span>
+      </button>
+      <div class="tools">
+        <button id="pause" class="icon-button" type="button" aria-label="Pause" title="Pause (Esc)" hidden></button>
+        <button id="sound" class="icon-button" type="button" aria-label="Mute sound" title="Toggle sound"></button>
+        <button id="fullscreen" class="icon-button" type="button" aria-label="Enter fullscreen" title="Fullscreen (F)"></button>
+      </div>
+    </header>
+
+    <section id="menu" class="menu" aria-labelledby="title">
+      <div class="hero">
+        <div class="tag"><span></span> THE 11-STAGE STUNT CIRCUIT</div>
+        <h1 id="title"><span>BRICK</span><strong>RUSH<span class="period">.</span></strong></h1>
+        <p>Collect blue clocks to race across<br class="wide-break"> land, water and sky.</p>
+        <div class="difficulty">
+          <span class="difficulty-label" id="difficulty-label">DIFFICULTY</span>
+          <div class="difficulty-options" id="difficulty-options" role="group" aria-labelledby="difficulty-label" aria-describedby="difficulty-note">
+            <button type="button" data-difficulty="easy" aria-pressed="false">Easy</button>
+            <button type="button" data-difficulty="medium" aria-pressed="true">Medium</button>
+            <button type="button" data-difficulty="hard" aria-pressed="false">Hard</button>
+          </div>
+          <small id="difficulty-note">One missed blue clock allowed</small>
+        </div>
+        <div class="hero-actions">
+          <button id="play" class="button primary" type="button" disabled><span id="play-icon"></span><span id="play-label">START RACE</span></button>
+          <button id="restart" class="button secondary" type="button" hidden>Start over</button>
+        </div>
+        <div class="start-meta" id="start-meta"></div>
+      </div>
+
+      <div class="world-label" aria-hidden="true">
+        <span></span>
+        <div><small id="preview-number">STAGE 01</small><b id="preview-title">STUD VALLEY</b></div>
+      </div>
+
+      <section class="circuit" aria-label="Circuit stages">
+        <div class="circuit-top">
+          <h2>THE CIRCUIT</h2>
+          <span id="circuit-progress">0 / 11 CLEARED</span>
+        </div>
+        <div class="stage-grid" id="stage-grid"></div>
+      </section>
+    </section>
+
+    <section id="hud" class="hud" aria-label="Race HUD" hidden>
+      <div class="race-card">
+        <div class="race-mode" id="race-icon"></div>
+        <div><small id="race-stage"></small><strong id="race-name"></strong><span id="surface-readout" class="surface-readout"></span></div>
+      </div>
+
+      <div class="time-card" id="time-card">
+        <span>TIME LEFT</span>
+        <strong id="timer">00<span>.0</span></strong>
+        <output id="time-gain" aria-live="polite"></output>
+      </div>
+
+      <div class="score-card">
+        <span class="gold-stud" aria-hidden="true"></span>
+        <div><small>STUDS</small><strong id="stud-count">0</strong></div>
+        <div class="clock-score"><small>TIME FOUND</small><strong id="time-earned">+0 s</strong></div>
+      </div>
+
+      <div class="progress-track">
+        <div><span id="distance">0 M</span><span id="gate-count"></span><span id="finish-distance"></span></div>
+        <div id="course-progress" class="progress-rail" role="progressbar" aria-label="Stage progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      </div>
+
+      <div class="prompt" id="prompt" hidden>
+        <span id="hint-icon"></span>
+        <div><strong id="hint-text"></strong><small id="hint-key"></small></div>
+      </div>
+
+      <div id="controls" class="controls"></div>
+      <div id="touch-controls" class="touch-controls" aria-label="Touch controls"></div>
+    </section>
+
+    <div id="countdown" class="countdown" hidden>
+      <span id="countdown-sub"></span><strong id="countdown-num"></strong>
+    </div>
+
+    <div id="panel" class="panel" hidden>
+      <div id="victory-confetti" class="victory-confetti" aria-hidden="true"></div>
+      <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="panel-title" aria-describedby="panel-text">
+        <div class="dialog-icon" id="panel-icon"></div>
+        <div class="panel-kicker" id="panel-kicker"></div>
+        <h2 id="panel-title"></h2>
+        <p id="panel-text"></p>
+        <div id="results" class="results" hidden></div>
+        <div class="dialog-actions">
+          <button id="panel-primary" class="button primary" type="button"></button>
+          <button id="panel-retry" class="button secondary" type="button">Retry stage</button>
+          <button id="panel-home" class="text-button" type="button">Back to circuit</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
