@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111c2c">
   <meta name="author" content="Grant Jenkins" />
-  <meta name="description" content="Eleven brick-built stages across land, sky and sea. Race on foot, ride, drive, fly and swim against the clock.">
+  <meta name="description" content="Brick-built stunt circuits across Earth and Mars. Race on foot, ride, drive, fly and swim against the clock.">
   <title>Brick Rush · Stunt Circuit</title>
   <link rel="stylesheet" href="./style.css">
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/",
-        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+        "three": "https://jsdelivr.net",
+        "three/addons/": "https://jsdelivr.net",
+        "cannon-es": "https://jsdelivr.net"
       }
     }
   </script>
@@ -27,9 +27,17 @@
     <header class="top">
       <button id="brand" class="brand" type="button" aria-label="Brick Rush home">
         <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span>BRICK <b>RUSH</b><small>STUNT CIRCUIT</small></span>
+        <span>BRICK <b>RUSH</b><small id="brand-sub">STUNT CIRCUIT · WORLD 1</small></span>
       </button>
       <div class="tools">
+        <div class="bank-pill" title="Banked Studs">
+          <span class="gold-stud small" aria-hidden="true"></span>
+          <span id="bank-studs">0</span>
+        </div>
+        <button id="shop-btn" class="icon-button shop-button" type="button" aria-label="Open Shop" title="Skins & Upgrades Shop">
+          <span id="shop-icon"></span>
+          <span class="shop-label">SHOP</span>
+        </button>
         <button id="pause" class="icon-button" type="button" aria-label="Pause" title="Pause (Esc)" hidden></button>
         <button id="sound" class="icon-button" type="button" aria-label="Mute sound" title="Toggle sound"></button>
         <button id="fullscreen" class="icon-button" type="button" aria-label="Enter fullscreen" title="Fullscreen (F)"></button>
@@ -38,9 +46,13 @@
 
     <section id="menu" class="menu" aria-labelledby="title">
       <div class="hero">
-        <div class="tag"><span></span> THE 11-STAGE STUNT CIRCUIT</div>
+        <div class="world-switcher" id="world-switcher" role="group" aria-label="World selection">
+          <button type="button" data-world="1" aria-pressed="true">WORLD 1 · EARTH</button>
+          <button type="button" data-world="2" aria-pressed="false" id="world2-btn">WORLD 2 · MARS</button>
+        </div>
+        <div class="tag"><span></span> <span id="hero-tag">THE 11-STAGE STUNT CIRCUIT</span></div>
         <h1 id="title"><span>BRICK</span><strong>RUSH<span class="period">.</span></strong></h1>
-        <p>Collect blue clocks to race across<br class="wide-break"> land, water and sky.</p>
+        <p id="hero-desc">Collect blue clocks to race across<br class="wide-break"> land, water and sky.</p>
         <div class="difficulty">
           <span class="difficulty-label" id="difficulty-label">DIFFICULTY</span>
           <div class="difficulty-options" id="difficulty-options" role="group" aria-labelledby="difficulty-label" aria-describedby="difficulty-note">
@@ -48,7 +60,7 @@
             <button type="button" data-difficulty="medium" aria-pressed="true">Medium</button>
             <button type="button" data-difficulty="hard" aria-pressed="false">Hard</button>
           </div>
-          <small id="difficulty-note">One missed blue clock allowed</small>
+          <small id="difficulty-note">Tighter timing and more obstacles</small>
         </div>
         <div class="hero-actions">
           <button id="play" class="button primary" type="button" disabled><span id="play-icon"></span><span id="play-label">START RACE</span></button>
@@ -64,7 +76,7 @@
 
       <section class="circuit" aria-label="Circuit stages">
         <div class="circuit-top">
-          <h2>THE CIRCUIT</h2>
+          <h2 id="circuit-title">THE CIRCUIT</h2>
           <span id="circuit-progress">0 / 11 CLEARED</span>
         </div>
         <div class="stage-grid" id="stage-grid"></div>
@@ -119,6 +131,29 @@
           <button id="panel-primary" class="button primary" type="button"></button>
           <button id="panel-retry" class="button secondary" type="button">Retry stage</button>
           <button id="panel-home" class="text-button" type="button">Back to circuit</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="shop-modal" class="panel" hidden>
+      <section class="dialog shop-dialog" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+        <div class="shop-header">
+          <div>
+            <div class="panel-kicker" style="margin-top:0">GARAGE & OUTFITTER</div>
+            <h2 id="shop-title" style="font-size:38px;margin:4px 0 0">BRICK SHOP</h2>
+          </div>
+          <div class="bank-pill large">
+            <span class="gold-stud" aria-hidden="true"></span>
+            <strong id="shop-balance">0</strong>
+          </div>
+        </div>
+        <div class="shop-tabs" role="tablist">
+          <button type="button" class="shop-tab" data-tab="skins" aria-selected="true">RACER SKINS</button>
+          <button type="button" class="shop-tab" data-tab="upgrades" aria-selected="false">UPGRADES</button>
+        </div>
+        <div id="shop-items" class="shop-grid"></div>
+        <div class="dialog-actions" style="margin-top:16px">
+          <button id="shop-close" class="button primary wide" type="button">Done</button>
         </div>
       </section>
     </div>
