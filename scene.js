@@ -11,8 +11,50 @@ const runLighting = {
   foundry: { sky: 0xffc7a8, ground: 0xbf634b, sun: 0xffcf96, ambient: 1.72, direct: 2.55, fog: 152 },
   castle: { sky: 0xd2dbff, ground: 0x6d728d, sun: 0xb5ceff, ambient: 1.86, direct: 2.18, fog: 184 },
   reef: { sky: 0xb3ffef, ground: 0x447d95, sun: 0x9afbf4, ambient: 2.28, direct: 2.10, fog: 100 },
-  roman: { sky: 0xf1f6ff, ground: 0xbf9775, sun: 0xffe4b6, ambient: 2.0, direct: 2.86, fog: 185 }
+  roman: { sky: 0xf1f6ff, ground: 0xbf9775, sun: 0xffe4b6, ambient: 2.0, direct: 2.86, fog: 185 },
+  mars: { sky: 0xffb890, ground: 0x4a2a3a, sun: 0xff9a58, ambient: 1.85, direct: 2.7 }
 };
+
+function applySkin(root, skin) {
+  if (!skin || skin.id === 'classic') return;
+  const hsl = {};
+  root.traverse(object => {
+    const mat = object.isMesh && object.material;
+    if (!mat?.color) return;
+    mat.color.getHSL(hsl);
+    if (hsl.s < 0.3) return;
+    if (skin.chrome) {
+      mat.color.setHSL(0.6, 0.06, Math.min(0.9, hsl.l + 0.14));
+      mat.metalness = 0.85;
+      mat.roughness = 0.26;
+      return;
+    }
+    mat.color.setHSL(skin.hue / 360, Math.min(1, hsl.s * skin.sat), clamp(hsl.l + skin.light, 0, 0.95));
+    if (skin.metal) {
+      mat.metalness = skin.metal;
+      mat.roughness = 0.3;
+    }
+  });
+}
+
+function addMarsProps(blocks, stage) {
+  const random = randomSource(9100 + stage.index * 37);
+  if (stage.mode === 'plane') return;
+  for (let s = 38; s < stage.length + 40; s += 52 + random() * 42) {
+    const side = random() > 0.5 ? 1 : -1;
+    const x = centerAt(stage, s) + side * (stage.width / 2 + 9 + random() * 15);
+    const y = heightAt(stage, Math.min(s, stage.length)) - 0.45;
+    if (random() > 0.45) {
+      blocks.add('cube', 0x2a2328, x, y + 0.5, -s, 7, 1, 7, 0, 0, false);
+      blocks.add('round', 0x5a2f6e, x, y + 2.2, -s, 5.6, 3.0, 5.6, 0, 0, false);
+      blocks.add('round', 0xff7a2e, x, y + 4.1, -s, 3.0, 1.2, 3.0, 0, 0, false);
+    } else {
+      const tall = 9 + random() * 8;
+      blocks.add('round', 0x2a2328, x, y + tall / 2, -s, 0.55, tall, 0.55, 0, 0, false);
+      blocks.add('stud', 0xff3a1f, x, y + tall + 0.2, -s, 1.1, 0.4, 1.1, 0, 0, false);
+    }
+  }
+}
 const barrierStyles = {
   jungle: { body: 0x765740, beam: 0x574432, frame: 0x513f32, trim: 0xc8a564, cue: 0xe6c981 },
   foundry: { body: 0x555663, beam: 0x573e45, frame: 0x31333e, trim: 0xe67b3b, cue: 0xffc75e },
@@ -315,11 +357,13 @@ function addScenery(parent, blocks, stage) {
     const y = stage.mode === 'plane' && i % 3 === 0 ? -4 + random() * 5 : 15 + random() * 39;
     const width = 2.6 + random() * 8.5;
     for (let p = 0; p < 4; p++) {
-      const color = p === 0 ? 0xe3eaf0 : 0xfff5e7;
+      const color = stage.world === 2 ? (p === 0 ? 0x8a5a8e : 0xe8905e) : p === 0 ? 0xe3eaf0 : 0xfff5e7;
       blocks.add('round', color, x + (p - 1.5) * width * 0.46, y + Math.sin(p) * 0.8 - (p === 0 ? 0.65 : 0),
         -s + (p % 2) * 2, width * (0.72 + random() * 0.39), 1.15 + random() * 1.65, 4 + random() * 4, 0, 0, false);
     }
   }
+
+  if (stage.world === 2) addMarsProps(blocks, stage);
 
   if (stage.theme === 'valley') {
     const x = centerAt(stage, 40) + 14;
@@ -937,6 +981,11 @@ function surfaceTexture(kind, theme) {
     if (kind === 'concrete') ctx.fillRect(size / 2, 0, 2, size);
   }
 
+  if (theme === 'mars') {
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = '#e0764a';
+    ctx.fillRect(0, 0, size, size);
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
@@ -973,7 +1022,7 @@ function roadMesh(parent, stage, parts) {
     surface.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     surface.computeVertexNormals();
     const style = kind === 'ramp' ? { color: stage.trim, roughness: 0.68 }
-      : { map: surfaceTexture(kind, stage.theme), roughness: SURFACES[kind].roughness };
+      : { map: surfaceTexture(kind, stage.world === 2 ? 'mars' : stage.theme), roughness: SURFACES[kind].roughness };
     const road = new THREE.Mesh(surface, new THREE.MeshStandardMaterial(style));
     road.receiveShadow = true;
     parent.add(road);
@@ -1955,7 +2004,7 @@ export class StageView {
     const swim = stage.mode === 'swim';
     this.stage = new THREE.Group();
     this.scene.add(this.stage);
-    const light = runLighting[stage.theme];
+    const light = runLighting[stage.world === 2 && !swim ? 'mars' : stage.theme];
     this.hemi.color.setHex(light?.sky ?? 0xd7f3ff);
     this.hemi.groundColor.setHex(light?.ground ?? 0xc89a72);
     this.hemi.intensity = light?.ambient ?? 2.22;
@@ -1978,7 +2027,7 @@ export class StageView {
       placard(this.stage, 'FINISH', x, finish.height + 3.4, -stage.length + 0.42, 3.4, 0.71, '#11445a', '#fff0b4');
     } else if (harbor) addBoatCourse(blocks, stage);
     else addRoad(this.stage, blocks, stage);
-    if (bog) addBogForest(blocks, stage);
+    if (bog && stage.world !== 2) addBogForest(blocks, stage);
     if (!swim) {
       arch(this.stage, blocks, stage, stage.mode === 'plane' ? 8 : 8.2, false);
       arch(this.stage, blocks, stage, stage.length + 0.55, true);
@@ -2097,6 +2146,7 @@ export class StageView {
     if (stage.mode === 'truck') this.player.rotation.order = 'YXZ';
     this.stage.add(this.player);
     this.model = stage.mode === 'run' ? figure(this.player) : swim ? diverFigure(this.player) : makeVehicle(this.player, stage.mode);
+    applySkin(this.player, this.skin);
     this.runnerDust = stage.mode === 'run' ? makeRunnerDust(this.stage, this.player, stage) : null;
     this.slidePose = 0;
     this.boatWake = harbor ? speedboatWake(this.stage) : null;
@@ -2142,7 +2192,7 @@ export class StageView {
       : truck && motion ? -2 * Math.atan2(body.quaternion.x, body.quaternion.w)
       : motion && course.mode !== 'plane' ? -Math.atan(roadGradeAt(course, s)) : clamp(-vertical * (swim ? 0.068 : 0.032), -0.35, 0.34);
     player.rotation.x = idle ? 0 : tilt * (course.mode === 'run' ? 0.35 : 1);
-    player.rotation.z = idle ? 0 : race.sideSpeed * (course.mode === 'bike' ? 0.05 : boat ? 0.048 : course.mode === 'plane' ? 0.042 : truck ? 0 : 0.013);
+    player.rotation.z = idle ? 0 : race.sideSpeed * (course.mode === 'bike' ? 0.05 : boat ? 0.048 : course.mode === 'plane' ? 0 : truck ? 0 : 0.013);
 
     if (course.mode === 'run') {
       if (moving && !race.sliding) this.gait += delta * Math.min(14, race.speed * 1.05);
@@ -2366,4 +2416,3 @@ export class StageView {
     this.renderer.render(this.scene, this.camera);
   }
 }
-
