@@ -397,8 +397,31 @@ function makeStage(base, index, difficulty, key) {
   return stage;
 }
 
-export const CIRCUITS = Object.fromEntries(Object.entries(DIFFICULTIES).map(([key, difficulty]) =>
-  [key, courses.map((base, index) => makeStage(base, index, difficulty, key))]));
+// World 2: the same eleven challenges, re-skinned for Mars (orange, deep purple, lava red, charcoal).
+const MARS_NAMES = ['Red Dust Dash', 'Valles Switchback', 'Crater Crossing', 'Regolith Rumble', 'Polar Cap Sprint',
+  'Phobos Skyway', 'Olympus Furnace', 'Dust Sea Run', 'Phobos Ramparts', 'Aquifer Deep', 'Red Planet Rush'];
+const MARS_COLORS = ['#ff7a2e', '#ff5a3c', '#ff9a4a', '#d4512b', '#c79cff', '#b57cff', '#ff4a2e', '#ff8a5a', '#e0602a', '#a56bff', '#ff6a1f'];
+const MARS_LOOKS = {
+  dust: { rock: [0x2a2328, 0x7a2a22, 0xc24a1f, 0xff7a2e], sky: [0x3a1a5c, 0xd2602a, 0xffa04a], water: 0xb0301c, trim: 0xff6a1f },
+  polar: { rock: [0x3a2f4a, 0x6a4a78, 0xa87a8e, 0xf0c9b0], sky: [0x4b2a6e, 0xe0885a, 0xffc78a], water: 0x6e3a78, trim: 0xff9a4a },
+  night: { rock: [0x1c1a20, 0x34262e, 0x5a2a2c, 0x8f3a26], sky: [0x120a24, 0x4a1a4a, 0xff6a2a], water: 0x2a1020, trim: 0xff5a1f },
+  deep: { rock: [0x2a1a3a, 0x4a2a5e, 0x6e3a78, 0xb05a7a], sky: [0x6a3c8e, 0x2e1a4a, 0x120a2e], water: 0x4a2a6a, trim: 0xff7a3a }
+};
+const MARS_LOOK_KEYS = ['dust', 'dust', 'dust', 'dust', 'polar', 'dust', 'night', 'dust', 'night', 'deep', 'dust'];
+const marsCourses = courses.map((base, index) => ({
+  ...base, ...MARS_LOOKS[MARS_LOOK_KEYS[index]], name: MARS_NAMES[index], color: MARS_COLORS[index], world: 2
+}));
+
+function buildCircuit(list, key, difficulty) {
+  return list.map((base, index) => {
+    const stage = makeStage(base, index, difficulty, key);
+    if (stage.world === 2 && stage.theme !== 'bog' && stage.theme !== 'reef') stage.theme = 'mars';
+    return stage;
+  });
+}
+
+export const CIRCUITS = Object.fromEntries(Object.entries(DIFFICULTIES).flatMap(([key, difficulty]) =>
+  [[key, buildCircuit(courses, key, difficulty)], ['mars-' + key, buildCircuit(marsCourses, key, difficulty)]]));
 
 export function surfaceKindAt(stage, s) {
   for (let i = stage.sections.length - 1; i > 0; i--) {
@@ -553,6 +576,26 @@ export function gateBounds(gate) {
 export function sliderOffset(stage, s, elapsed) {
   return Math.sin(elapsed * stage.sliderSpeed + s * 0.04) * (stage.mode === 'boat' ? 3.82 : 2.58);
 }
+
+export const SKINS = [
+  { id: 'classic', name: 'Classic', price: 0, swatch: '#1773c1' },
+  { id: 'inferno', name: 'Inferno', price: 400, hue: 6, sat: 1.05, light: 0, swatch: '#e8402a' },
+  { id: 'voltage', name: 'Voltage', price: 400, hue: 195, sat: 1, light: 0.02, swatch: '#1fc2f0' },
+  { id: 'toxic', name: 'Toxic', price: 700, hue: 105, sat: 1, light: 0.02, swatch: '#6fe03a' },
+  { id: 'royal', name: 'Royal', price: 700, hue: 272, sat: 0.9, light: 0.03, swatch: '#8a46e0' },
+  { id: 'solar', name: 'Solar Gold', price: 1500, hue: 44, sat: 1, light: 0.05, metal: 0.55, swatch: '#ffc928' },
+  { id: 'chrome', name: 'Chrome', price: 2500, chrome: true, swatch: 'linear-gradient(135deg,#f4f8ff,#8895a8)' }
+];
+
+export const UPGRADES = [
+  { id: 'time', name: 'Time Bank', desc: '+1.5 s on the clock at the start of every race, per level', costs: [300, 700, 1400] },
+  { id: 'studMagnet', name: 'Stud Magnet', desc: 'Wider reach for grabbing studs, per level', costs: [250, 600, 1200] },
+  { id: 'clockMagnet', name: 'Clock Magnet', desc: 'Wider reach for blue clocks, per level', costs: [350, 800, 1600] },
+  { id: 'sprint', name: 'Sprint Boots', desc: 'Higher top speed when sprinting on foot, per level', costs: [300, 700, 1400] }
+];
+
+export const MAX_UPGRADE = 3;
+export const MARS_STUDS_REQUIRED = 10000;
 
 export function sectorName(stage) {
   return stage.mode === 'run' ? 'Run' : { bike: 'Bike', truck: 'Truck', plane: 'Flight', boat: 'Boat', swim: 'Swim' }[stage.mode];
