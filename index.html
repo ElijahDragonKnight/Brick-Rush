@@ -1,165 +1,187 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111c2c">
-  <meta name="author" content="Grant Jenkins" />
-  <meta name="description" content="Brick-built stunt circuits across Earth and Mars. Race on foot, ride, drive, fly and swim against the clock.">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Brick Rush · Stunt Circuit</title>
   <link rel="stylesheet" href="./style.css">
   <script type="importmap">
     {
       "imports": {
-        "three": "https://jsdelivr.net",
-        "three/addons/": "https://jsdelivr.net",
-        "cannon-es": "https://jsdelivr.net"
+        "three": "https://esm.sh",
+        "cannon-es": "https://esm.sh"
       }
     }
   </script>
 </head>
 <body>
-  <main id="game" aria-label="Brick Rush stunt circuit">
-    <canvas id="world" aria-label="3D stunt circuit"></canvas>
-    <div class="vignette" aria-hidden="true"></div>
-    <div id="flash" aria-hidden="true"></div>
+  <div id="game" data-view="menu">
+    <canvas id="world"></canvas>
+    <div class="vignette"></div>
+    <div id="flash"></div>
 
     <header class="top">
-      <button id="brand" class="brand" type="button" aria-label="Brick Rush home">
-        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <button type="button" class="brand" id="brand">
+        <span class="brand-icon"><i></i><i></i><i></i><i></i></span>
         <span>BRICK <b>RUSH</b><small id="brand-sub">STUNT CIRCUIT · WORLD 1</small></span>
       </button>
       <div class="tools">
-        <div class="bank-pill" title="Banked Studs">
-          <span class="gold-stud small" aria-hidden="true"></span>
-          <span id="bank-studs">0</span>
+        <div class="wallet-pill" id="wallet-pill" title="Total Studs">
+          <span class="gold-stud small"></span>
+          <strong id="wallet-count">0</strong>
         </div>
-        <button id="shop-btn" class="icon-button shop-button" type="button" aria-label="Open Shop" title="Skins & Upgrades Shop">
-          <span id="shop-icon"></span>
-          <span class="shop-label">SHOP</span>
-        </button>
-        <button id="pause" class="icon-button" type="button" aria-label="Pause" title="Pause (Esc)" hidden></button>
-        <button id="sound" class="icon-button" type="button" aria-label="Mute sound" title="Toggle sound"></button>
-        <button id="fullscreen" class="icon-button" type="button" aria-label="Enter fullscreen" title="Fullscreen (F)"></button>
+        <button type="button" class="button secondary shop-btn" id="open-shop">SHOP</button>
+        <button type="button" class="icon-button" id="pause" hidden aria-label="Pause"></button>
+        <button type="button" class="icon-button" id="sound" aria-label="Mute sound"></button>
+        <button type="button" class="icon-button" id="fullscreen" aria-label="Enter fullscreen"></button>
       </div>
     </header>
 
-    <section id="menu" class="menu" aria-labelledby="title">
-      <div class="hero">
-        <div class="world-switcher" id="world-switcher" role="group" aria-label="World selection">
+    <main class="menu" id="menu">
+      <section class="hero">
+        <div class="world-switch" id="world-switch">
           <button type="button" data-world="1" aria-pressed="true">WORLD 1 · EARTH</button>
-          <button type="button" data-world="2" aria-pressed="false" id="world2-btn">WORLD 2 · MARS</button>
+          <button type="button" data-world="2" id="world-2-btn" aria-pressed="false">WORLD 2 · MARS</button>
         </div>
-        <div class="tag"><span></span> <span id="hero-tag">THE 11-STAGE STUNT CIRCUIT</span></div>
-        <h1 id="title"><span>BRICK</span><strong>RUSH<span class="period">.</span></strong></h1>
+        <div class="tag"><span></span><span id="circuit-tag" style="all:unset">THE 11-STAGE STUNT CIRCUIT</span></div>
+        <h1><span>BRICK</span><strong>RUSH<b class="period">.</b></strong></h1>
         <p id="hero-desc">Collect blue clocks to race across<br class="wide-break"> land, water and sky.</p>
+
         <div class="difficulty">
-          <span class="difficulty-label" id="difficulty-label">DIFFICULTY</span>
-          <div class="difficulty-options" id="difficulty-options" role="group" aria-labelledby="difficulty-label" aria-describedby="difficulty-note">
+          <span class="difficulty-label">DIFFICULTY</span>
+          <div class="difficulty-options" id="difficulty-options">
             <button type="button" data-difficulty="easy" aria-pressed="false">Easy</button>
             <button type="button" data-difficulty="medium" aria-pressed="true">Medium</button>
             <button type="button" data-difficulty="hard" aria-pressed="false">Hard</button>
           </div>
-          <small id="difficulty-note">Tighter timing and more obstacles</small>
+          <span id="difficulty-note">Tighter timing and more obstacles</span>
         </div>
+
         <div class="hero-actions">
-          <button id="play" class="button primary" type="button" disabled><span id="play-icon"></span><span id="play-label">START RACE</span></button>
-          <button id="restart" class="button secondary" type="button" hidden>Start over</button>
+          <button type="button" class="button primary" id="play" disabled>
+            <span id="play-icon"></span>
+            <span id="play-label">START RACE</span>
+          </button>
+          <button type="button" class="button secondary" id="restart" hidden>Start over</button>
         </div>
         <div class="start-meta" id="start-meta"></div>
-      </div>
+      </section>
 
-      <div class="world-label" aria-hidden="true">
+      <div class="world-label">
         <span></span>
-        <div><small id="preview-number">STAGE 01</small><b id="preview-title">STUD VALLEY</b></div>
+        <div>
+          <small id="preview-number">STAGE 01</small>
+          <b id="preview-title">STUD VALLEY</b>
+        </div>
       </div>
 
-      <section class="circuit" aria-label="Circuit stages">
+      <section class="circuit">
         <div class="circuit-top">
-          <h2 id="circuit-title">THE CIRCUIT</h2>
+          <h2 id="circuit-heading">THE CIRCUIT</h2>
           <span id="circuit-progress">0 / 11 CLEARED</span>
         </div>
         <div class="stage-grid" id="stage-grid"></div>
       </section>
-    </section>
+    </main>
 
-    <section id="hud" class="hud" aria-label="Race HUD" hidden>
+    <section class="hud" id="hud" hidden>
       <div class="race-card">
         <div class="race-mode" id="race-icon"></div>
-        <div><small id="race-stage"></small><strong id="race-name"></strong><span id="surface-readout" class="surface-readout"></span></div>
+        <div>
+          <small id="race-stage">STAGE 01 / MEDIUM</small>
+          <strong id="race-name">Stud Valley</strong>
+          <span class="surface-readout" id="surface-readout">Asphalt</span>
+        </div>
       </div>
 
       <div class="time-card" id="time-card">
         <span>TIME LEFT</span>
         <strong id="timer">00<span>.0</span></strong>
-        <output id="time-gain" aria-live="polite"></output>
+        <div id="time-gain"></div>
       </div>
 
       <div class="score-card">
-        <span class="gold-stud" aria-hidden="true"></span>
-        <div><small>STUDS</small><strong id="stud-count">0</strong></div>
-        <div class="clock-score"><small>TIME FOUND</small><strong id="time-earned">+0 s</strong></div>
+        <span class="gold-stud"></span>
+        <div>
+          <small>STUDS</small>
+          <strong id="stud-count">0</strong>
+        </div>
+        <div class="clock-score">
+          <small>TIME FOUND</small>
+          <strong id="time-earned">+0 s</strong>
+        </div>
       </div>
 
       <div class="progress-track">
-        <div><span id="distance">0 M</span><span id="gate-count"></span><span id="finish-distance"></span></div>
-        <div id="course-progress" class="progress-rail" role="progressbar" aria-label="Stage progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        <div>
+          <span id="distance">0 M</span>
+          <span id="gate-count"></span>
+          <span id="finish-distance">570 M</span>
+        </div>
+        <div class="progress-rail" id="course-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <i></i>
+        </div>
       </div>
 
       <div class="prompt" id="prompt" hidden>
         <span id="hint-icon"></span>
-        <div><strong id="hint-text"></strong><small id="hint-key"></small></div>
+        <div>
+          <strong id="hint-text">JUMP</strong>
+          <small id="hint-key">Space</small>
+        </div>
       </div>
 
-      <div id="controls" class="controls"></div>
-      <div id="touch-controls" class="touch-controls" aria-label="Touch controls"></div>
+      <div class="controls" id="controls"></div>
+      <div class="touch-controls" id="touch-controls"></div>
     </section>
 
-    <div id="countdown" class="countdown" hidden>
-      <span id="countdown-sub"></span><strong id="countdown-num"></strong>
+    <div class="countdown" id="countdown" hidden>
+      <span id="countdown-sub">ON FOOT · MEDIUM</span>
+      <strong id="countdown-num">3</strong>
     </div>
 
-    <div id="panel" class="panel" hidden>
-      <div id="victory-confetti" class="victory-confetti" aria-hidden="true"></div>
-      <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="panel-title" aria-describedby="panel-text">
+    <div class="panel" id="panel" hidden>
+      <div class="victory-confetti" id="victory-confetti"></div>
+      <div class="dialog">
         <div class="dialog-icon" id="panel-icon"></div>
         <div class="panel-kicker" id="panel-kicker"></div>
         <h2 id="panel-title"></h2>
         <p id="panel-text"></p>
-        <div id="results" class="results" hidden></div>
+        <div class="results" id="results" hidden></div>
         <div class="dialog-actions">
-          <button id="panel-primary" class="button primary" type="button"></button>
-          <button id="panel-retry" class="button secondary" type="button">Retry stage</button>
-          <button id="panel-home" class="text-button" type="button">Back to circuit</button>
+          <button type="button" class="button primary" id="panel-primary"></button>
+          <button type="button" class="button secondary" id="panel-retry">Retry stage</button>
+          <button type="button" class="text-button" id="panel-home">Back to circuit</button>
         </div>
-      </section>
+      </div>
     </div>
 
-    <div id="shop-modal" class="panel" hidden>
-      <section class="dialog shop-dialog" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+    <!-- BRICK SHOP MODAL -->
+    <div class="panel" id="shop-panel" hidden>
+      <div class="dialog shop-dialog">
         <div class="shop-header">
           <div>
-            <div class="panel-kicker" style="margin-top:0">GARAGE & OUTFITTER</div>
-            <h2 id="shop-title" style="font-size:38px;margin:4px 0 0">BRICK SHOP</h2>
+            <div class="panel-kicker" style="margin-top:0">GARAGE &amp; OUTFITTER</div>
+            <h2 style="margin:4px 0 0">BRICK SHOP</h2>
           </div>
-          <div class="bank-pill large">
-            <span class="gold-stud" aria-hidden="true"></span>
-            <strong id="shop-balance">0</strong>
+          <div class="wallet-pill large">
+            <span class="gold-stud"></span>
+            <strong id="shop-wallet">0</strong>
           </div>
         </div>
-        <div class="shop-tabs" role="tablist">
-          <button type="button" class="shop-tab" data-tab="skins" aria-selected="true">RACER SKINS</button>
-          <button type="button" class="shop-tab" data-tab="upgrades" aria-selected="false">UPGRADES</button>
+        <div class="shop-tabs">
+          <button type="button" class="shop-tab" data-tab="skins" aria-pressed="true">RACER SKINS</button>
+          <button type="button" class="shop-tab" data-tab="upgrades" aria-pressed="false">UPGRADES</button>
         </div>
-        <div id="shop-items" class="shop-grid"></div>
+        <div class="shop-grid" id="shop-grid"></div>
         <div class="dialog-actions" style="margin-top:16px">
-          <button id="shop-close" class="button primary wide" type="button">Done</button>
+          <button type="button" class="button primary wide" id="close-shop">Done</button>
         </div>
-      </section>
+      </div>
     </div>
 
-    <div id="toast" class="toast" role="status" hidden></div>
-  </main>
+    <div class="toast" id="toast" hidden></div>
+  </div>
   <script type="module" src="./game.js"></script>
 </body>
 </html>
