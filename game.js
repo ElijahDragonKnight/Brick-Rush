@@ -1,7 +1,10 @@
-import { CIRCUITS, DIFFICULTIES, SURFACES, HINTS, PACE_BENCHMARK, clamp, sectorName } from './course.js';
+import { CIRCUITS, DIFFICULTIES, SURFACES, HINTS, PACE_BENCHMARK, clamp, sectorName, SKINS, UPGRADES, MAX_UPGRADE, MARS_STUDS_REQUIRED } from './course.js';
 import { Race, FIXED_STEP } from './physics.js';
 import { StageView } from './scene.js';
 
+const abort = new AbortController();
+const { signal } = abort;
+let stopped = false;
 const byId = id => document.getElementById(id);
 const game = byId('game');
 const menu = byId('menu');
@@ -75,14 +78,24 @@ function normalizeProgress(profile, migrate = false) {
 }
 
 function readSave() {
-  const blank = { difficulty: 'medium', muted: false,
-    profiles: { easy: emptyProgress(), medium: emptyProgress(), hard: emptyProgress() } };
+  const blank = { difficulty: 'medium', world: 1, muted: false, wallet: 0, earned: 0, owned: ['classic'], equipped: 'classic',
+    upgrades: {}, profiles: {} };
+  for (const key of Object.keys(CIRCUITS)) blank.profiles[key] = emptyProgress();
+  for (const item of UPGRADES) blank.upgrades[item.id] = 0;
   try {
     const data = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (data) {
-      const difficulty = Object.hasOwn(DIFFICULTIES, data.difficulty) ? data.difficulty : 'medium';
-      for (const key of Object.keys(DIFFICULTIES)) blank.profiles[key] = normalizeProgress(data.profiles?.[key]);
-      return { difficulty, muted: !!data.muted, profiles: blank.profiles };
+      blank.difficulty = Object.hasOwn(DIFFICULTIES, data.difficulty) ? data.difficulty : 'medium';
+      for (const key of Object.keys(CIRCUITS)) blank.profiles[key] = normalizeProgress(data.profiles?.[key]);
+      blank.muted = !!data.muted;
+      blank.world = data.world === 2 ? 2 : 1;
+      blank.wallet = Math.max(0, Math.floor(Number(data.wallet) || 0));
+      blank.earned = Math.max(0, Math.floor(Number(data.earned) || 0));
+      const skinIds = SKINS.map(skin => skin.id);
+      blank.owned = ['classic', ...(Array.isArray(data.owned) ? data.owned.filter(id => skinIds.includes(id) && id !== 'classic') : [])];
+      blank.equipped = blank.owned.includes(data.equipped) ? data.equipped : 'classic';
+      for (const item of UPGRADES) blank.upgrades[item.id] = clamp(Math.floor(Number(data.upgrades?.[item.id]) || 0), 0, MAX_UPGRADE);
+      return blank;
     }
     const legacy = JSON.parse(localStorage.getItem('brick-rush.circuit.v1'));
     if (legacy) {
@@ -94,8 +107,12 @@ function readSave() {
 }
 
 const save = readSave();
-let stages = CIRCUITS[save.difficulty];
-let progress = save.profiles[save.difficulty];
+const profileKey = () => (save.world === 2 ? 'mars-' : '') + save.difficulty;
+const marsUnlocked = () => save.profiles.hard.cleared.length >= CIRCUITS.hard.length && save.earned >= MARS_STUDS_REQUIRED;
+if (save.world === 2 && !marsUnlocked()) save.world = 1;
+let stages = CIRCUITS[profileKey()];
+let progress = save.profiles[profileKey()];
+const currentSkin = () => SKINS.find(skin => skin.id === save.equipped) || SKINS[0];
 const writeSave = () => {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
 };
@@ -209,6 +226,20 @@ function updateMenu() {
     button.setAttribute('aria-pressed', String(button.dataset.difficulty === save.difficulty));
   }
   byId('difficulty-note').textContent = difficulty.detail;
+  const unlocked = marsUnlocked();
+  const hardCleared = save.profiles.hard.cleared.length;
+  for (const button of byId('world-options').querySelectorAll('button')) {
+    const world = Number(button.dataset.world);
+    button.setAttribute('aria-pressed', String(world === save.world));
+    button.textContent = world === 2 && !unlocked ? '2 · Mars 🔒' : button.textContent.replace(' 🔒', '');
+  }
+  byId('world-note').textContent = save.world === 2 ? 'Mars: faster, harder-edged versions of every stage'
+    : unlocked ? 'Mars is unlocked. Good luck.' : 'Unlock Mars: clear all ' + CIRCUITS.hard.length + ' Hard stages ('
+      + hardCleared + '/' + CIRCUITS.hard.length + ') and earn ' + distanceFormatter.format(MARS_STUDS_REQUIRED) + ' studs ('
+      + distanceFormatter.format(Math.min(save.earned, MARS_STUDS_REQUIRED)) + ')';
+  byId('tag-text').textContent = save.world === 2 ? 'WORLD 2 · MARS · 11 STAGES' : 'THE 11-STAGE STUNT CIRCUIT';
+  byId('menu-wallet').textContent = distanceFormatter.format(save.wallet);
+  game.dataset.world = String(save.world);
   byId('preview-number').textContent = 'STAGE ' + stageNumber(chosen);
   byId('preview-title').textContent = stage.name.toUpperCase();
   const action = !progress.started ? 'START RACE' : progress.cleared.includes(chosen) ? 'REPLAY STAGE ' + stageNumber(chosen)
@@ -253,19 +284,102 @@ function updateMenu() {
 function chooseDifficulty(key) {
   if (!view || status !== 'menu' || key === save.difficulty || !Object.hasOwn(DIFFICULTIES, key)) return;
   save.difficulty = key;
-  stages = CIRCUITS[key];
-  progress = save.profiles[key];
+  syncProfile();
+}
+
+function syncProfile() {
+  stages = CIRCUITS[profileKey()];
+  progress = save.profiles[profileKey()];
   chosen = progress.current;
   writeSave();
   loadRace(chosen);
   updateMenu();
 }
 
+function chooseWorld(world) {
+  if (!view || status !== 'menu' || world === save.world) return;
+  if (world === 2 && !marsUnlocked()) {
+    notification('Mars is locked: clear all Hard stages and earn ' + distanceFormatter.format(MARS_STUDS_REQUIRED) + ' studs.', 4200);
+    return;
+  }
+  save.world = world;
+  syncProfile();
+}
+
 function loadRace(index) {
   const stage = stages[index];
   if (race?.stage === stage && !race.elapsed) return;
-  race = new Race(stage);
+  race = new Race(stage, save.upgrades);
   view.load(race);
+}
+
+function renderShop() {
+  byId('wallet').textContent = distanceFormatter.format(save.wallet);
+  byId('menu-wallet').textContent = distanceFormatter.format(save.wallet);
+  const tab = byId('shop').dataset.tab || 'skins';
+  for (const button of byId('shop').querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed', String(button.dataset.tab === tab));
+  const body = byId('shop-body');
+  if (tab === 'skins') {
+    body.innerHTML = SKINS.map(skin => {
+      const owned = save.owned.includes(skin.id);
+      const equipped = save.equipped === skin.id;
+      const label = equipped ? 'Equipped' : owned ? 'Equip' : distanceFormatter.format(skin.price) + ' studs';
+      const disabled = equipped || (!owned && save.wallet < skin.price);
+      return '<div class="shop-item' + (equipped ? ' is-equipped' : '') + '"><span class="swatch" style="background:' + skin.swatch + '"></span>'
+        + '<div><strong>' + skin.name + '</strong><small>' + (owned ? 'Owned' : 'Skin') + '</small></div>'
+        + '<button type="button" class="button ' + (owned ? 'secondary' : 'primary') + '" data-skin="' + skin.id + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button></div>';
+    }).join('');
+  } else {
+    body.innerHTML = UPGRADES.map(item => {
+      const level = save.upgrades[item.id];
+      const maxed = level >= MAX_UPGRADE;
+      const cost = item.costs[level];
+      const pips = Array.from({ length: MAX_UPGRADE }, (_, i) => '<i' + (i < level ? ' class="on"' : '') + '></i>').join('');
+      return '<div class="shop-item"><div class="pips">' + pips + '</div><div><strong>' + item.name + '</strong><small>' + item.desc + '</small></div>'
+        + '<button type="button" class="button primary" data-upgrade="' + item.id + '"' + (maxed || save.wallet < cost ? ' disabled' : '') + '>'
+        + (maxed ? 'Maxed' : distanceFormatter.format(cost) + ' studs') + '</button></div>';
+    }).join('');
+  }
+}
+
+function openShop() {
+  if (status !== 'menu') return;
+  byId('shop').hidden = false;
+  renderShop();
+  byId('shop-close').focus();
+}
+
+function closeShop() {
+  byId('shop').hidden = true;
+  view.skin = currentSkin();
+  race = null;
+  loadRace(chosen);
+  updateMenu();
+  play.focus({ preventScroll: true });
+}
+
+function shopClick(event) {
+  const target = event.target.closest('button');
+  if (!target) return;
+  if (target.dataset.tab) byId('shop').dataset.tab = target.dataset.tab;
+  if (target.dataset.skin) {
+    const skin = SKINS.find(item => item.id === target.dataset.skin);
+    if (!save.owned.includes(skin.id) && save.wallet >= skin.price) {
+      save.wallet -= skin.price;
+      save.owned.push(skin.id);
+    }
+    if (save.owned.includes(skin.id)) save.equipped = skin.id;
+  }
+  if (target.dataset.upgrade) {
+    const item = UPGRADES.find(entry => entry.id === target.dataset.upgrade);
+    const level = save.upgrades[item.id];
+    if (level < MAX_UPGRADE && save.wallet >= item.costs[level]) {
+      save.wallet -= item.costs[level];
+      save.upgrades[item.id] = level + 1;
+    }
+  }
+  writeSave();
+  renderShop();
 }
 
 function clearInput() {
@@ -287,13 +401,13 @@ function showMenu() {
 
 function configureControls(stage) {
   const mode = stage.mode;
-  const descriptions = mode === 'run' ? [['A D / ← →', 'Steer'], ['SPACE', 'Jump'], ['S / ↓', 'Slide']]
+  const descriptions = mode === 'run' ? [['A D / ← →', 'Steer'], ['SPACE', 'Jump'], ['W / ↑', 'Sprint'], ['S / ↓', 'Slide']]
     : mode === 'plane' ? [['A D / ← →', 'Bank'], ['W / ↑', 'Climb'], ['S / ↓', 'Descend']]
       : mode === 'swim' ? [['A D / ← →', 'Steer'], ['W / ↑', 'Rise'], ['S / ↓', 'Dive']]
         : mode === 'boat' ? [['A D / ← →', 'Steer'], ['S / ↓', 'Slow down']]
         : [['A D / ← →', 'Steer'], ['W / ↑', 'Accelerate'], ['S / ↓', 'Brake']];
   byId('controls').innerHTML = descriptions.map(([key, label]) => '<span><kbd>' + key + '</kbd>' + label + '</span>').join('');
-  const actions = mode === 'run' ? [['down', 'Slide'], ['space', 'Jump']]
+  const actions = mode === 'run' ? [['down', 'Slide'], ['up', 'Sprint'], ['space', 'Jump']]
     : mode === 'plane' ? [['down', 'Descend'], ['up', 'Climb']]
       : mode === 'swim' ? [['down', 'Dive'], ['up', 'Rise']]
         : mode === 'boat' ? [['down', 'Slow']] : [['down', 'Brake'], ['up', 'Gas']];
@@ -331,7 +445,7 @@ function start(index) {
   writeSave();
   loadRace(index);
   const stage = race.stage;
-  byId('race-stage').textContent = 'STAGE ' + stageNumber(index) + ' / ' + DIFFICULTIES[stage.key].label.toUpperCase();
+  byId('race-stage').textContent = 'STAGE ' + stageNumber(index) + ' / ' + (stage.world === 2 ? 'MARS · ' : '') + DIFFICULTIES[stage.key].label.toUpperCase();
   byId('finish-distance').textContent = distanceFormatter.format(stage.length) + ' M';
   byId('race-name').textContent = stage.name;
   byId('race-icon').innerHTML = icon(stage.mode);
@@ -586,11 +700,18 @@ function finish() {
   const { stage } = race;
   const done = race.result === 'complete';
   const finalStage = stage.index === stages.length - 1;
+  const wasUnlocked = marsUnlocked();
+  const gain = race.studs * ({ easy: 1, medium: 2, hard: 3 }[stage.key] || 1);
+  save.wallet += gain;
+  save.earned += gain;
+  const marsNow = () => !wasUnlocked && marsUnlocked();
   if (!done) {
+    writeSave();
     tone(280, 100, 0.42, 0.08, 'triangle');
     openPanel({
       symbol: 'time', kicker: stage.name, title: 'TIME’S UP',
-      message: 'You reached ' + Math.floor(clamp(race.s / stage.length, 0, 0.99) * 100) + '%. Blue clocks along the route add time.',
+      message: 'You reached ' + Math.floor(clamp(race.s / stage.length, 0, 0.99) * 100) + '%. Blue clocks along the route add time. Studs banked: +'
+        + distanceFormatter.format(gain) + '.' + (marsNow() ? ' WORLD 2 · MARS UNLOCKED!' : ''),
       primary: 'Try again', action: () => start(stage.index), retry: false
     });
     return;
@@ -611,15 +732,17 @@ function finish() {
   openPanel({
     symbol: finalStage ? 'trophy' : 'medal', kicker: finalStage ? stages.length + ' / ' + stages.length + ' STAGES CLEARED' : record ? 'PERSONAL BEST' : stage.name,
     title: finalStage ? 'CIRCUIT COMPLETE' : 'STAGE CLEAR',
-    message: finalStage ? 'You completed Brick Rush on ' + DIFFICULTIES[stage.key].label + '.' : 'Next up is ' + stages[stage.index + 1].name + '.',
+    message: (finalStage ? 'You completed ' + (stage.world === 2 ? 'Mars' : 'Brick Rush') + ' on ' + DIFFICULTIES[stage.key].label + '.'
+      : 'Next up is ' + stages[stage.index + 1].name + '.') + (marsNow() ? ' WORLD 2 · MARS UNLOCKED!' : ''),
     primary: finalStage ? 'Back to circuit' : 'Next stage',
     action: finalStage ? showMenu : () => start(stage.index + 1), home: !finalStage,
     retryLabel: finalStage ? 'Replay finale' : 'Retry stage',
-    stats: [[finalStage ? 'FINAL TIME' : 'TIME', time.toFixed(1) + ' s'], ['TIME FOUND', '+' + race.timeEarned + ' s'], ['STUDS', race.studs], ['MEDAL', grade]]
+    stats: [[finalStage ? 'FINAL TIME' : 'TIME', time.toFixed(1) + ' s'], ['TIME FOUND', '+' + race.timeEarned + ' s'], ['STUDS', '+' + distanceFormatter.format(gain)], ['MEDAL', grade]]
   });
 }
 
 function frame(now) {
+  if (stopped) return;
   const delta = Math.min(0.45, Math.max(0, (now - lastFrame) / 1000));
   lastFrame = now;
   elapsedAnimation += delta;
@@ -655,9 +778,13 @@ window.addEventListener('keydown', event => {
   if ((status === 'playing' || status === 'countdown') && actionKeys.has(key)) {
     event.preventDefault();
     keys.add(key);
-    if (!event.repeat && (key === 'Space' || key === 'ArrowUp' || key === 'KeyW')) jumpQueued = true;
+    if (!event.repeat && key === 'Space') jumpQueued = true;
   }
   if (event.repeat) return;
+  if (key === 'Escape' && !byId('shop').hidden) {
+    closeShop();
+    return;
+  }
   if (key === 'KeyF') {
     event.preventDefault();
     toggleFullscreen();
@@ -667,7 +794,7 @@ window.addEventListener('keydown', event => {
     else if (status === 'playing' || status === 'countdown') pause();
   }
   if (key === 'KeyR' && ['playing', 'pause', 'result'].includes(status)) start(race.stage.index);
-  if (key === 'Enter' && status === 'menu' && document.activeElement === document.body) start(chosen);
+  if (key === 'Enter' && status === 'menu' && byId('shop').hidden && document.activeElement === document.body) start(chosen);
   if (key === 'Tab' && !panel.hidden) {
     const focusable = [...panel.querySelectorAll('button:not([hidden])')];
     const target = document.activeElement;
@@ -676,12 +803,12 @@ window.addEventListener('keydown', event => {
       (event.shiftKey ? focusable.at(-1) : focusable[0]).focus();
     }
   }
-});
-window.addEventListener('keyup', event => keys.delete(event.code));
-window.addEventListener('blur', clearInput);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-document.addEventListener('fullscreenchange', () => { updateTools(); view?.resize(); });
-window.addEventListener('resize', () => view?.resize());
+}, { signal });
+window.addEventListener('keyup', event => keys.delete(event.code), { signal });
+window.addEventListener('blur', clearInput, { signal });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, { signal });
+document.addEventListener('fullscreenchange', () => { updateTools(); view?.resize(); }, { signal });
+window.addEventListener('resize', () => view?.resize(), { signal });
 
 byId('play-icon').innerHTML = icon('play');
 byId('pause').innerHTML = icon('pause');
@@ -697,6 +824,12 @@ byId('sound').addEventListener('click', () => {
 for (const button of byId('difficulty-options').querySelectorAll('button')) {
   button.addEventListener('click', () => chooseDifficulty(button.dataset.difficulty));
 }
+for (const button of byId('world-options').querySelectorAll('button')) {
+  button.addEventListener('click', () => chooseWorld(Number(button.dataset.world)));
+}
+byId('shop-open').addEventListener('click', openShop);
+byId('shop-close').addEventListener('click', closeShop);
+byId('shop').addEventListener('click', shopClick);
 play.addEventListener('click', () => start(chosen));
 byId('restart').addEventListener('click', () => start(0));
 panelRetry.addEventListener('click', () => start(race.stage.index));
@@ -706,11 +839,13 @@ updateMenu();
 
 try {
   view = new StageView(byId('world'));
+  view.skin = currentSkin();
   loadRace(chosen);
   changeStatus('menu');
   play.disabled = false;
   requestAnimationFrame(frame);
   Object.defineProperty(window, 'brickRush', {
+    configurable: true,
     value: Object.freeze({ get state() {
       return {
         status, stage: race.stage.index + 1, timeLeft: Number(race.remaining.toFixed(2)), distance: race.s,
@@ -726,4 +861,9 @@ try {
   console.error(error);
   changeStatus('error');
   notification('Brick Rush needs WebGL 2. Try a browser with graphics acceleration enabled.', 12000);
+}
+
+export function stopGame() {
+  stopped = true;
+  abort.abort();
 }
