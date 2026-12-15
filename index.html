@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Brick Rush: Galactic Sprint</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./game.css">
   <script type="importmap">
   {
     "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.module.js",
-      "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+      "three": "https://unpkg.com/three@0.171.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.171.0/examples/jsm/",
+      "cannon-es": "https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"
     }
   }
   </script>
@@ -88,4 +89,48 @@
         <button type="button" data-tab="upgrades" aria-pressed="false">Upgrades</button>
       </div>
       <div id="shop-body" class="shop-body"></div>
-      <p
+      <p class="shop-foot">Earn studs by racing: Easy x1, Medium x2, Hard x3.</p>
+    </div>
+  </section>
+
+  <section id="hud" class="hud" aria-label="Race HUD" hidden>
+    <div class="race-card">
+      <div class="race-mode" id="race-icon"></div>
+      <div><small id="race-stage"></small><strong id="race-name"></strong><span id="surface-readout" class="surface-readout"></span></div>
+    </div>
+
+    <div class="time-card" id="time-card">
+      <span>TIME LEFT</span>
+      <strong id="timer">00<span>.0</span></strong>
+      <output id="time-gain" aria-live="polite"></output>
+    </div>
+
+    <div class="score-card">
+      <span class="gold-stud" aria-hidden="true"></span>
+      <div><small>STUDS</small><strong id="stud-count">0</strong></div>
+      <div class="clock-score"><small>TIME FOUND</small><strong id="time-earned">+0 s</strong></div>
+    </div>
+
+    <div class="progress-track">
+      <div><span id="distance">0 M</span><span id="gate-count"></span><span id="finish-distance"></span></div>
+      <div id="course-progress" class="progress-rail" role="progressbar" aria-label="Stage progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+    </div>
+
+    <div class="prompt" id="prompt" hidden>
+      <span id="hint-icon"></span>
+      <div><strong id="hint-text"></strong><small id="hint-key"></small></div>
+    </div>
+
+    <div id="controls" class="controls"></div>
+    <div id="touch-controls" class="touch-controls" aria-label="Touch controls"></div>
+  </section>
+
+  <div id="countdown" class="countdown" hidden>
+    <span id="countdown-sub"></span><strong id="countdown-num"></strong>
+  </div>
+
+  <div id="panel" class="panel" hidden>
+    <div id="victory-confetti" class="victory-confetti" aria-hidden="true"></div>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="panel-title" aria-describedby="panel-text">
+      <div class="dialog-icon" id="panel-icon"></div>
+      <div class="panel-kicker" id="panel-kicker"></div>
