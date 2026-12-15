@@ -29,8 +29,10 @@ export function studTrail(stage) {
 }
 
 export class Race {
-  constructor(stage) {
+  constructor(stage, upgrades = {}) {
     this.stage = stage;
+    this.upgrades = upgrades;
+    this.sprinting = false;
     const swim = stage.mode === 'swim';
     this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, swim ? 0 : -21, 0) });
     this.world.broadphase = new CANNON.SAPBroadphase(this.world);
@@ -175,9 +177,10 @@ export class Race {
         this.events.push({ type: 'clock-missed' });
         continue;
       }
-      const pickupReach = clock.highlighted ? 1.35 : reach;
-      if (Math.abs(clock.s - s) > 1.34 || Math.abs(clock.offset - offset) > pickupReach
-        || Math.abs(clock.y - position.y - lift) > (spatial ? 1.23 : 1.14)) continue;
+      const clockBoost = (this.upgrades.clockMagnet || 0) * 0.18;
+      const pickupReach = (clock.highlighted ? 1.35 : reach) + clockBoost;
+      if (Math.abs(clock.s - s) > 1.34 + clockBoost || Math.abs(clock.offset - offset) > pickupReach
+        || Math.abs(clock.y - position.y - lift) > (spatial ? 1.23 : 1.14) + clockBoost) continue;
       clock.collected = true;
       this.timeEarned += clock.seconds;
       this.clocksCollected++;
@@ -222,7 +225,7 @@ export class Race {
 
   get s() { return -this.player.position.z; }
   get timeSpent() { return this.elapsed + this.penalty; }
-  get remaining() { return Math.max(0, this.stage.time + this.timeEarned - this.timeSpent); }
+  get remaining() { return Math.max(0, this.stage.time + (this.upgrades.time || 0) * 1.5 + this.timeEarned - this.timeSpent); }
 
   onGround() {
     const { x, y, z } = this.player.position;
@@ -339,7 +342,10 @@ export class Race {
     const terrain = SURFACES[this.surface];
     const choppy = boat && stage.obstacles.some(item => item.type === 'wake' && Math.abs(item.s - previousS) < 4.9);
     const traction = !plane && grounded ? terrain.grip * (choppy ? 0.67 : 1) : 1;
-    const cruise = run ? (this.sliding ? 10.25 : 12.25) : truck ? 17.2 : plane ? 24 : boat ? 22.8 : swim ? 17.4 : 19.8;
+    this.sprinting = run && !!input.up && !this.sliding;
+    const sprintSpeed = 15.6 + (this.upgrades.sprint || 0) * 0.6;
+    const pace = stage.world === 2 ? 1.05 : 1;
+    const cruise = pace * (run ? (this.sliding ? 10.25 : this.sprinting ? sprintSpeed : 12.25) : truck ? 17.2 : plane ? 24 : boat ? 22.8 : swim ? 17.4 : 19.8);
     const throttled = cruise + (input.up && (truck || stage.mode === 'bike') ? (truck ? 3.0 : 4.6) : 0);
     const speedTarget = !swim && (input.brake || (!run && !plane && input.down))
       ? (run ? 6.8 : truck ? 10.5 : boat ? 13.5 : 11.5) * (this.surface === 'deepMud' ? terrain.pace : 1)
@@ -454,9 +460,10 @@ export class Race {
 
     if (this.lastHit && (Math.abs(this.lastHit.position.z - position.z) > 3.3
       || this.elapsed - this.hitTime > 2.8)) this.lastHit = null;
+    const studReach = 1 + (this.upgrades.studMagnet || 0) * 0.3;
     for (const stud of this.studList) {
-      if (stud.collected || Math.abs(stud.s - this.s) > 1.12) continue;
-      if (Math.abs(stud.offset - currentOffset) < (truck || boat ? 1.35 : 0.9) && Math.abs(stud.y - position.y - 0.42) < 1.18) {
+      if (stud.collected || Math.abs(stud.s - this.s) > 1.12 * studReach) continue;
+      if (Math.abs(stud.offset - currentOffset) < (truck || boat ? 1.35 : 0.9) * studReach && Math.abs(stud.y - position.y - 0.42) < 1.18 * studReach) {
         stud.collected = true;
         this.studs++;
         this.events.push({ type: 'stud' });
