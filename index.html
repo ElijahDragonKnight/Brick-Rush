@@ -149,7 +149,10 @@
   <div id="toast" class="toast" role="status" hidden></div>
 </main>
 
-<script type="module" src="./profiles.js"></script>
-<script type="module" src="./game.js"></script>
+<script type="module">
+  import { ready } from './profiles.js';
+  await ready;
+  await import('./game.js');
+</script>
 </body>
 </html>
