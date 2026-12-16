@@ -1,4 +1,4 @@
-const API = 'https://galactic-sprint-hub.base44.app/api/public-routes/player';
+const API = 'https://brick-run.base44.app/api/public-routes/player';
 const SAVE_KEY = 'brick-rush.circuit.v2';
 const TOKEN_KEY = 'brickrush.token';
 const ME_KEY = 'brickrush.me';
