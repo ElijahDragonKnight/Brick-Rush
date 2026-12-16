@@ -51,8 +51,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pushS
 
 const style = document.createElement('style');
 style.textContent = `
-.mm-landing{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:24px 24px 6vh;color:#fff;font-family:"Segoe UI",Arial,sans-serif;background:linear-gradient(0deg,#0a2a5ccc,transparent 40%),url(https://base44.app/api/apps/6b21069bf387a902454a6b43/files/mp/public/6b21069bf387a902454a6b43/faeb65aef405f7785d68e86cdf369d20_brick-run-cover.png) center/cover no-repeat #1d8fe8}
-.mm-landing .mm-btn{height:56px;padding:0 44px;font-size:20px;box-shadow:0 6px 18px #0006}
+.mm-landing{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:24px 24px 6vh;color:#fff;font-family:"Segoe UI",Arial,sans-serif;background:linear-gradient(0deg,#0a2a5ccc,transparent 40%),url(https://base44.app/api/apps/6b21069bf387a902454a6b43/files/mp/public/6b21069bf387a902454a6b43/faeb65aef405f7785d68e86cdf369d20_brick-run-cover.png) center top/cover no-repeat #1d8fe8}
+.mm-landing .mm-btn{height:60px!important;padding:0 52px!important;font-size:22px!important;box-shadow:0 6px 18px #0006}
 .mm-landing .mm-small{color:#fff;text-shadow:0 1px 4px #000a}
 .mm-emojis{font-size:28px;letter-spacing:14px;margin-bottom:6px}
 .mm-landing h1{margin:0 0 14px;font-size:clamp(44px,8vw,72px);font-weight:800;background:linear-gradient(90deg,#ff8a00,#ffb800);-webkit-background-clip:text;background-clip:text;color:transparent}
