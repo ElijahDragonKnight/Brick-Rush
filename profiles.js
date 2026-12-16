@@ -180,7 +180,7 @@ if (!localStorage.getItem(TOKEN_KEY)) {
   const landing = document.createElement('div');
   landing.className = 'mm-landing';
   landing.innerHTML = `<div class="mm-emojis" aria-hidden="true">🏁 ⭐ 🚀 🏆 🪐</div>
-    <h1>Brick Rush</h1>
+    <h1>Brick Run</h1>
     <p>Race across land, water and sky.</p>
     <p>Collect studs, buy skins and upgrades, and conquer Mars.</p>
     <div class="mm-btns"><button class="mm-btn fill" id="mm-signup" type="button">Sign Up</button><button class="mm-btn dark" id="mm-login" type="button">Log In</button></div>
