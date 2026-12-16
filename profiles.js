@@ -1,39 +1,53 @@
+const API = 'https://galactic-sprint-hub.base44.app/api/public-routes/player';
 const SAVE_KEY = 'brick-rush.circuit.v2';
-const NAME_KEY = 'brickrush.player';
-const ACCOUNTS_KEY = 'brickrush.accounts';
-const PROFILE = name => 'brickrush.profile.' + name.toLowerCase();
-const accounts = () => { try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || {}; } catch { return {}; } };
-const saveAccounts = a => localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(a));
-const hash = async (name, pw) => {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(name.toLowerCase() + ':' + pw));
-  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-};
+const TOKEN_KEY = 'brickrush.token';
+const ME_KEY = 'brickrush.me';
 
-const current = localStorage.getItem(NAME_KEY);
-if (current) {
-  const stored = localStorage.getItem(PROFILE(current));
-  if (stored) localStorage.setItem(SAVE_KEY, stored); else localStorage.removeItem(SAVE_KEY);
+async function call(payload) {
+  const res = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong.'), { status: res.status });
+  return data;
 }
-function backup() {
-  const name = localStorage.getItem(NAME_KEY);
+const readMe = () => { try { return JSON.parse(localStorage.getItem(ME_KEY)); } catch { return null; } };
+
+let lastSent = localStorage.getItem(SAVE_KEY);
+async function pushSave() {
+  const token = localStorage.getItem(TOKEN_KEY);
   const data = localStorage.getItem(SAVE_KEY);
-  if (name && data) localStorage.setItem(PROFILE(name), data);
+  if (!token || !data || data === lastSent) return;
+  try { await call({ action: 'save', token, data }); lastSent = data; } catch (e) { if (e.status === 401) forget(); }
 }
-setInterval(backup, 1500);
-window.addEventListener('beforeunload', backup);
+function forget() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(ME_KEY);
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+}
+async function logout() { await pushSave(); forget(); }
 
-function enter(name) {
-  backup();
-  localStorage.setItem(NAME_KEY, name);
-  localStorage.removeItem(SAVE_KEY);
+function startSession(result) {
+  localStorage.setItem(TOKEN_KEY, result.token);
+  localStorage.setItem(ME_KEY, JSON.stringify({ name: result.username, pic: result.pic }));
+  if (result.save) localStorage.setItem(SAVE_KEY, result.save); else localStorage.removeItem(SAVE_KEY);
   location.reload();
 }
-function logout() {
-  backup();
-  localStorage.removeItem(NAME_KEY);
-  localStorage.removeItem(SAVE_KEY);
-  location.reload();
+
+// Runs before the game starts: pull this account's cloud save.
+async function restore() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) return;
+  try {
+    const r = await call({ action: 'load', token });
+    localStorage.setItem(ME_KEY, JSON.stringify({ name: r.username, pic: r.pic }));
+    if (r.save) localStorage.setItem(SAVE_KEY, r.save);
+    lastSent = localStorage.getItem(SAVE_KEY);
+  } catch (e) { if (e.status === 401) { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(SAVE_KEY); } }
 }
+export const ready = restore();
+
+setInterval(pushSave, 3000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pushSave(); });
 
 const style = document.createElement('style');
 style.textContent = `
@@ -63,6 +77,7 @@ style.textContent = `
 .mm-strength{margin:5px 0 0;text-align:center;font-size:11px;min-height:14px}
 .mm-error{margin:10px 0 0;text-align:center;color:#ff7b7b;font-size:13px;min-height:16px}
 .mm-submit{width:100%;height:44px;margin-top:8px;border:0;border-radius:9px;background:linear-gradient(180deg,#8b4cf5,#7030e0);color:#fff;font:700 15px "Segoe UI",Arial,sans-serif;cursor:pointer}
+.mm-submit:disabled{opacity:.6;cursor:default}
 .mm-note{margin:12px 0 0;text-align:center;font-size:11px;color:#8a94a8}
 .player-chip{position:fixed;z-index:8;top:20px;right:calc(clamp(18px,4.1vw,76px) + 118px);display:flex;align-items:center;gap:8px;height:43px;padding:0 12px;border-radius:10px;border:1px solid #f0f7fc50;background:#142434c7;color:#f9f4e5;font:800 12px "Trebuchet MS",Arial,sans-serif}
 .player-chip img{width:26px;height:26px;border-radius:6px;object-fit:cover}
@@ -81,7 +96,8 @@ function strength(pw) {
   if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++;
   if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) s++;
   if (pw.length < 4) return { n: pw ? 1 : 0, label: pw ? 'Too short' : '', color: '#e5534b' };
-  return { n: Math.max(s, 1), label: ['', 'Weak', 'Okay', 'Good', 'Strong'][Math.max(s, 1)], color: ['', '#e5534b', '#e0a43b', '#7bc96f', '#3ecf8e'][Math.max(s, 1)] };
+  const n = Math.max(s, 1);
+  return { n, label: ['', 'Weak', 'Okay', 'Good', 'Strong'][n], color: ['', '#e5534b', '#e0a43b', '#7bc96f', '#3ecf8e'][n] };
 }
 
 function openModal(startTab) {
@@ -99,16 +115,16 @@ function openModal(startTab) {
       <label>Email <small>(optional)</small></label><input type="email" name="e" placeholder="you@example.com"></div>
       <div class="mm-error" role="alert"></div>
       <button class="mm-submit" type="submit"></button>
-      <p class="mm-note">Progress is saved to your account on this device.</p>
+      <p class="mm-note">Progress is saved to your account. Play on any device by logging in!</p>
     </form></div>`;
   document.body.append(overlay);
   const $ = s => overlay.querySelector(s);
-  const form = $('form'), error = $('.mm-error'), bars = [...overlay.querySelectorAll('.mm-bars i')];
+  const form = $('form'), error = $('.mm-error'), submit = $('.mm-submit'), bars = [...overlay.querySelectorAll('.mm-bars i')];
 
   function render() {
     for (const b of overlay.querySelectorAll('.mm-tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
     for (const el of overlay.querySelectorAll('.mm-only-create')) el.hidden = tab !== 'create';
-    $('.mm-submit').textContent = tab === 'create' ? '🚀 Create Account' : '🔑 Log In';
+    submit.textContent = tab === 'create' ? '🚀 Create Account' : '🔑 Log In';
     form.p.autocomplete = tab === 'create' ? 'new-password' : 'current-password';
     error.textContent = '';
   }
@@ -141,25 +157,26 @@ function openModal(startTab) {
 
   form.onsubmit = async e => {
     e.preventDefault();
-    const name = form.u.value.trim(), pw = form.p.value, all = accounts(), key = name.toLowerCase();
-    if (!name) { error.textContent = 'Enter a username.'; return; }
-    if (tab === 'create') {
-      if (pw.length < 4 || pw.length > 16) { error.textContent = 'Password must be 4–16 characters.'; return; }
-      if (all[key]) { error.textContent = 'That username is taken.'; return; }
-      all[key] = { name, hash: await hash(name, pw), email: form.e.value.trim(), pic };
-      saveAccounts(all);
-      enter(name);
-    } else {
-      const acct = all[key];
-      if (!acct || acct.hash !== await hash(name, pw)) { error.textContent = 'Wrong username or password.'; return; }
-      enter(acct.name);
+    const username = form.u.value.trim(), password = form.p.value;
+    if (!username) { error.textContent = 'Enter a username.'; return; }
+    if (tab === 'create' && (password.length < 4 || password.length > 16)) { error.textContent = 'Password must be 4–16 characters.'; return; }
+    submit.disabled = true;
+    error.textContent = '';
+    try {
+      const payload = tab === 'create'
+        ? { action: 'register', username, password, email: form.e.value.trim(), pic }
+        : { action: 'login', username, password };
+      startSession(await call(payload));
+    } catch (err) {
+      error.textContent = err.status ? err.message : 'Could not reach the server. Check your connection and try again.';
+      submit.disabled = false;
     }
   };
   render();
   form.u.focus();
 }
 
-if (!current || !accounts()[current.toLowerCase()]) {
+if (!localStorage.getItem(TOKEN_KEY)) {
   const landing = document.createElement('div');
   landing.className = 'mm-landing';
   landing.innerHTML = `<div class="mm-emojis" aria-hidden="true">🏁 ⭐ 🚀 🏆 🪐</div>
@@ -172,12 +189,12 @@ if (!current || !accounts()[current.toLowerCase()]) {
   landing.querySelector('#mm-signup').onclick = () => openModal('create');
   landing.querySelector('#mm-login').onclick = () => openModal('login');
 } else {
-  const acct = accounts()[current.toLowerCase()];
+  const me = readMe() || { name: 'Player', pic: '' };
   const chip = document.createElement('div');
   chip.className = 'player-chip';
   chip.innerHTML = '<img alt=""><span></span><button type="button">Log out</button>';
-  chip.querySelector('img').src = acct.pic || AVATAR;
-  chip.querySelector('span').textContent = acct.name;
+  chip.querySelector('img').src = me.pic || AVATAR;
+  chip.querySelector('span').textContent = me.name;
   chip.querySelector('button').onclick = logout;
   document.body.append(chip);
 }
