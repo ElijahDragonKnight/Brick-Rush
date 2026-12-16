@@ -1,14 +1,19 @@
 const SAVE_KEY = 'brick-rush.circuit.v2';
 const NAME_KEY = 'brickrush.player';
+const ACCOUNTS_KEY = 'brickrush.accounts';
 const PROFILE = name => 'brickrush.profile.' + name.toLowerCase();
+const accounts = () => { try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || {}; } catch { return {}; } };
+const saveAccounts = a => localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(a));
+const hash = async (name, pw) => {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(name.toLowerCase() + ':' + pw));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+};
 
 const current = localStorage.getItem(NAME_KEY);
 if (current) {
   const stored = localStorage.getItem(PROFILE(current));
-  if (stored) localStorage.setItem(SAVE_KEY, stored);
-  else localStorage.removeItem(SAVE_KEY);
+  if (stored) localStorage.setItem(SAVE_KEY, stored); else localStorage.removeItem(SAVE_KEY);
 }
-
 function backup() {
   const name = localStorage.getItem(NAME_KEY);
   const data = localStorage.getItem(SAVE_KEY);
@@ -17,38 +22,162 @@ function backup() {
 setInterval(backup, 1500);
 window.addEventListener('beforeunload', backup);
 
-function switchTo(name) {
+function enter(name) {
   backup();
-  if (name) localStorage.setItem(NAME_KEY, name);
-  else localStorage.removeItem(NAME_KEY);
+  localStorage.setItem(NAME_KEY, name);
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+}
+function logout() {
+  backup();
+  localStorage.removeItem(NAME_KEY);
   localStorage.removeItem(SAVE_KEY);
   location.reload();
 }
 
 const style = document.createElement('style');
 style.textContent = `
+.mm-landing{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#e9defa;font-family:"Segoe UI",Arial,sans-serif;background:radial-gradient(circle at 80% 10%,#3b0a6b,transparent 50%),radial-gradient(circle at 20% 90%,#2a0d55,transparent 50%),#14081f}
+.mm-emojis{font-size:28px;letter-spacing:14px;margin-bottom:6px}
+.mm-landing h1{margin:0 0 14px;font-size:clamp(44px,8vw,72px);font-weight:700;background:linear-gradient(90deg,#c4a1ff,#7f9bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mm-landing p{margin:6px 0;max-width:460px;font-size:18px;line-height:1.4;font-weight:400}
+.mm-btns{display:flex;gap:16px;margin:28px 0 20px;flex-wrap:wrap;justify-content:center}
+.mm-btn{height:46px;padding:0 26px;border-radius:9px;border:1px solid #7c3aed;font:700 16px "Segoe UI",Arial,sans-serif;color:#fff;cursor:pointer}
+.mm-btn.fill{background:linear-gradient(180deg,#8b4cf5,#7030e0)}
+.mm-btn.dark{background:#0a0a10}
+.mm-small{font-size:12px!important;color:#a79bc0}
+.mm-overlay{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:#000a;backdrop-filter:blur(3px);font-family:"Segoe UI",Arial,sans-serif}
+.mm-modal{position:relative;width:min(100%,400px);max-height:100%;overflow:auto;padding:22px;border-radius:16px;background:#161b27;border:1px solid #2a3142;color:#e8ecf5}
+.mm-close{position:absolute;top:10px;right:10px;width:32px;height:32px;border:0;border-radius:8px;background:#232a3a;color:#cbd2e0;cursor:pointer}
+.mm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:30px 0 16px;border-radius:10px;background:#0f131c}
+.mm-tabs button{height:34px;border:0;border-radius:7px;background:transparent;color:#aab3c5;font:700 13px "Segoe UI",Arial,sans-serif;cursor:pointer}
+.mm-tabs button.on{background:#2c3446;color:#d6c4ff}
+.mm-pic{display:block;width:76px;height:76px;margin:0 auto 6px;border-radius:12px;object-fit:cover;background:#e0e0e0}
+.mm-pick{display:block;margin:0 auto 14px;border:0;background:none;color:#a78bfa;font:600 13px "Segoe UI",Arial,sans-serif;cursor:pointer}
+.mm-modal label{display:block;margin:10px 0 5px;text-align:center;font-size:13px;font-weight:700}
+.mm-modal label small{font-weight:400;color:#8a94a8}
+.mm-modal input[type=text],.mm-modal input[type=password],.mm-modal input[type=email]{width:100%;height:40px;padding:0 12px;border-radius:8px;border:1px solid #2f384b;background:#232a3a;color:#fff;font:400 14px "Segoe UI",Arial,sans-serif}
+.mm-modal input:focus{outline:2px solid #8b7cf6;border-color:transparent}
+.mm-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.mm-bars i{height:4px;border-radius:3px;background:#2b3345}
+.mm-strength{margin:5px 0 0;text-align:center;font-size:11px;min-height:14px}
+.mm-error{margin:10px 0 0;text-align:center;color:#ff7b7b;font-size:13px;min-height:16px}
+.mm-submit{width:100%;height:44px;margin-top:8px;border:0;border-radius:9px;background:linear-gradient(180deg,#8b4cf5,#7030e0);color:#fff;font:700 15px "Segoe UI",Arial,sans-serif;cursor:pointer}
+.mm-note{margin:12px 0 0;text-align:center;font-size:11px;color:#8a94a8}
 .player-chip{position:fixed;z-index:8;top:20px;right:calc(clamp(18px,4.1vw,76px) + 118px);display:flex;align-items:center;gap:8px;height:43px;padding:0 12px;border-radius:10px;border:1px solid #f0f7fc50;background:#142434c7;color:#f9f4e5;font:800 12px "Trebuchet MS",Arial,sans-serif}
+.player-chip img{width:26px;height:26px;border-radius:6px;object-fit:cover}
 .player-chip span{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffca39}
 .player-chip button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 body:has(#game[data-view="race"]) .player-chip,body:has(.shop:not([hidden])) .player-chip{display:none}
 @media (max-width:540px){.player-chip{top:68px;right:13px;height:34px}.player-chip span{display:none}}`;
 document.head.append(style);
 
-const chip = document.createElement('div');
-chip.className = 'player-chip';
-const name = localStorage.getItem(NAME_KEY);
-if (name) {
-  chip.innerHTML = '<span></span><button type="button" id="p-switch">Switch player</button>';
-  chip.querySelector('span').textContent = name;
-  chip.querySelector('button').onclick = () => {
-    const next = prompt('Enter a player name (leave empty to log out):', '');
-    if (next !== null) switchTo(next.trim().slice(0, 20));
-  };
-} else {
-  chip.innerHTML = '<button type="button">Sign in / Create player</button>';
-  chip.querySelector('button').onclick = () => {
-    const next = prompt('Choose a player name:', '');
-    if (next && next.trim()) switchTo(next.trim().slice(0, 20));
-  };
+const AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 76"><rect width="76" height="76" fill="#e0e0e0"/><circle cx="38" cy="30" r="13" fill="#9a9a9a"/><path d="M12 76c2-18 14-26 26-26s24 8 26 26z" fill="#9a9a9a"/></svg>');
+
+function strength(pw) {
+  let s = 0;
+  if (pw.length >= 4) s++;
+  if (pw.length >= 8) s++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++;
+  if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) s++;
+  if (pw.length < 4) return { n: pw ? 1 : 0, label: pw ? 'Too short' : '', color: '#e5534b' };
+  return { n: Math.max(s, 1), label: ['', 'Weak', 'Okay', 'Good', 'Strong'][Math.max(s, 1)], color: ['', '#e5534b', '#e0a43b', '#7bc96f', '#3ecf8e'][Math.max(s, 1)] };
 }
-document.body.append(chip);
+
+function openModal(startTab) {
+  let tab = startTab, pic = '';
+  const overlay = document.createElement('div');
+  overlay.className = 'mm-overlay';
+  overlay.innerHTML = `<div class="mm-modal" role="dialog" aria-modal="true">
+    <button class="mm-close" type="button" aria-label="Close">✕</button>
+    <div class="mm-tabs"><button type="button" data-tab="create">✨ Create Account</button><button type="button" data-tab="login">🔑 Log In</button></div>
+    <form autocomplete="off">
+      <div class="mm-only-create"><img class="mm-pic" alt="" src="${AVATAR}"><button type="button" class="mm-pick">⬆ Choose Profile Picture</button><input type="file" accept="image/*" hidden></div>
+      <label>Username *</label><input type="text" name="u" maxlength="20" placeholder="CoolRacer99" required>
+      <label>Password * <small class="mm-only-create">(4–16 characters)</small></label><input type="password" name="p" maxlength="16" required>
+      <div class="mm-only-create"><div class="mm-bars"><i></i><i></i><i></i><i></i></div><div class="mm-strength"></div>
+      <label>Email <small>(optional)</small></label><input type="email" name="e" placeholder="you@example.com"></div>
+      <div class="mm-error" role="alert"></div>
+      <button class="mm-submit" type="submit"></button>
+      <p class="mm-note">Progress is saved to your account on this device.</p>
+    </form></div>`;
+  document.body.append(overlay);
+  const $ = s => overlay.querySelector(s);
+  const form = $('form'), error = $('.mm-error'), bars = [...overlay.querySelectorAll('.mm-bars i')];
+
+  function render() {
+    for (const b of overlay.querySelectorAll('.mm-tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
+    for (const el of overlay.querySelectorAll('.mm-only-create')) el.hidden = tab !== 'create';
+    $('.mm-submit').textContent = tab === 'create' ? '🚀 Create Account' : '🔑 Log In';
+    form.p.autocomplete = tab === 'create' ? 'new-password' : 'current-password';
+    error.textContent = '';
+  }
+  overlay.querySelectorAll('.mm-tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+  $('.mm-close').onclick = () => overlay.remove();
+  overlay.addEventListener('mousedown', e => { if (e.target === overlay) overlay.remove(); });
+
+  form.p.addEventListener('input', () => {
+    const s = strength(form.p.value);
+    bars.forEach((bar, i) => { bar.style.background = i < s.n ? s.color : '#2b3345'; });
+    $('.mm-strength').textContent = s.label;
+    $('.mm-strength').style.color = s.color;
+  });
+
+  $('.mm-pick').onclick = () => $('input[type=file]').click();
+  $('input[type=file]').onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 96;
+      const side = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 96, 96);
+      pic = c.toDataURL('image/jpeg', 0.8);
+      $('.mm-pic').src = pic;
+    };
+    img.src = URL.createObjectURL(file);
+  };
+
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const name = form.u.value.trim(), pw = form.p.value, all = accounts(), key = name.toLowerCase();
+    if (!name) { error.textContent = 'Enter a username.'; return; }
+    if (tab === 'create') {
+      if (pw.length < 4 || pw.length > 16) { error.textContent = 'Password must be 4–16 characters.'; return; }
+      if (all[key]) { error.textContent = 'That username is taken.'; return; }
+      all[key] = { name, hash: await hash(name, pw), email: form.e.value.trim(), pic };
+      saveAccounts(all);
+      enter(name);
+    } else {
+      const acct = all[key];
+      if (!acct || acct.hash !== await hash(name, pw)) { error.textContent = 'Wrong username or password.'; return; }
+      enter(acct.name);
+    }
+  };
+  render();
+  form.u.focus();
+}
+
+if (!current || !accounts()[current.toLowerCase()]) {
+  const landing = document.createElement('div');
+  landing.className = 'mm-landing';
+  landing.innerHTML = `<div class="mm-emojis" aria-hidden="true">🏁 ⭐ 🚀 🏆 🪐</div>
+    <h1>Brick Rush</h1>
+    <p>Race across land, water and sky.</p>
+    <p>Collect studs, buy skins and upgrades, and conquer Mars.</p>
+    <div class="mm-btns"><button class="mm-btn fill" id="mm-signup" type="button">Sign Up</button><button class="mm-btn dark" id="mm-login" type="button">Log In</button></div>
+    <p class="mm-small">Your journey to the finish line begins now</p>`;
+  document.body.append(landing);
+  landing.querySelector('#mm-signup').onclick = () => openModal('create');
+  landing.querySelector('#mm-login').onclick = () => openModal('login');
+} else {
+  const acct = accounts()[current.toLowerCase()];
+  const chip = document.createElement('div');
+  chip.className = 'player-chip';
+  chip.innerHTML = '<img alt=""><span></span><button type="button">Log out</button>';
+  chip.querySelector('img').src = acct.pic || AVATAR;
+  chip.querySelector('span').textContent = acct.name;
+  chip.querySelector('button').onclick = logout;
+  document.body.append(chip);
+}
