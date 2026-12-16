@@ -51,7 +51,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pushS
 
 const style = document.createElement('style');
 style.textContent = `
-.mm-landing{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#4a2a05;font-family:"Segoe UI",Arial,sans-serif;background:radial-gradient(circle at 80% 10%,#ffd36b,transparent 50%),radial-gradient(circle at 20% 90%,#ffb347,transparent 50%),#fffaf0}
+.mm-landing{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:24px 24px 6vh;color:#fff;font-family:"Segoe UI",Arial,sans-serif;background:linear-gradient(0deg,#0a2a5ccc,transparent 40%),url(https://base44.app/api/apps/6b21069bf387a902454a6b43/files/mp/public/6b21069bf387a902454a6b43/faeb65aef405f7785d68e86cdf369d20_brick-run-cover.png) center/cover no-repeat #1d8fe8}
+.mm-landing .mm-btn{height:56px;padding:0 44px;font-size:20px;box-shadow:0 6px 18px #0006}
+.mm-landing .mm-small{color:#fff;text-shadow:0 1px 4px #000a}
 .mm-emojis{font-size:28px;letter-spacing:14px;margin-bottom:6px}
 .mm-landing h1{margin:0 0 14px;font-size:clamp(44px,8vw,72px);font-weight:800;background:linear-gradient(90deg,#ff8a00,#ffb800);-webkit-background-clip:text;background-clip:text;color:transparent}
 .mm-landing p{margin:6px 0;max-width:460px;font-size:18px;line-height:1.4;font-weight:400}
@@ -179,10 +181,7 @@ function openModal(startTab) {
 if (!localStorage.getItem(TOKEN_KEY)) {
   const landing = document.createElement('div');
   landing.className = 'mm-landing';
-  landing.innerHTML = `<div class="mm-emojis" aria-hidden="true">🏁 ⭐ 🚀 🏆 🪐</div>
-    <h1>Brick Run</h1>
-    <p>Race across land, water and sky.</p>
-    <p>Collect studs, buy skins and upgrades, and conquer Mars.</p>
+  landing.innerHTML = `<h1 hidden>Brick Run</h1>
     <div class="mm-btns"><button class="mm-btn fill" id="mm-signup" type="button">Sign Up</button><button class="mm-btn dark" id="mm-login" type="button">Log In</button></div>
     <p class="mm-small">Your journey to the finish line begins now</p>`;
   document.body.append(landing);
