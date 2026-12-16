@@ -167,7 +167,7 @@ function tone(from, to, duration, volume, type = 'sine', offset = 0) {
   if (save.muted || !audio || audio.state !== 'running') return;
   const start = audio.currentTime + offset;
   const wave = audio.createOscillator();
-  const gain = audio.createGain();
+  const gain = Math.round(race.studs * ({ easy: 1, medium: 1.5, hard: 2 }[stage.key] || 1));
   wave.type = type;
   wave.frequency.setValueAtTime(from, start);
   wave.frequency.exponentialRampToValueAtTime(to, start + duration);
