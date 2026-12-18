@@ -3,7 +3,7 @@
   font-family: "Trebuchet MS", Arial, sans-serif;
   font-weight: 600;
   color: #fff8e8;
-  background: #101d2b;
+  background: #f59a1b;
   --gold: #ffca39;
   --paper: #fff6de;
   --ink: #111c29;
@@ -17,20 +17,18 @@ html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 body { overscroll-behavior: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
-button:focus-visible { outline: 3px solid #9becff; outline-offset: 4px; }
+button:focus-visible { outline: 3px solid #ffffff; outline-offset: 4px; }
 button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle; }
 #game, #world, .vignette, #flash { position: absolute; inset: 0; width: 100%; height: 100%; }
 #game { isolation: isolate; overflow: hidden; touch-action: none; }
 #world { display: block; }
 .vignette, #flash { pointer-events: none; }
 .vignette {
-  background: linear-gradient(90deg, #0e1b2cde, #0f1b2a8c 24%, #14213733 51%, transparent 72%),
-    linear-gradient(0deg, #0e1724 0%, #121d2a93 19%, transparent 50%),
-    linear-gradient(180deg, #0c182430, transparent 18%);
+  background: linear-gradient(0deg, #0d1a2a99 0%, transparent 40%);
   transition: background 200ms;
 }
 #game[data-view="race"] .vignette {
-  background: linear-gradient(0deg, #0a1424a8, transparent 24%), linear-gradient(180deg, #0f1c34a8, transparent 19%);
+  background: linear-gradient(0deg, #d9620aa8, transparent 24%), linear-gradient(180deg, #e8740ca8, transparent 19%);
 }
 #flash { opacity: 0; z-index: 2; background: #f06f57; }
 #flash.hit { animation: hit 420ms ease-out; }
@@ -85,11 +83,11 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   height: 43px;
   border-radius: 10px;
   border: 1px solid #f0f7fc50;
-  background: #142434c7;
+  background: #d9620ac7;
   color: #f9f4e5;
   box-shadow: 0 4px 12px #10213436;
 }
-.icon-button:hover { background: #253f51; color: var(--gold); }
+.icon-button:hover { background: #f08a14; color: var(--gold); }
 
 .menu { position: absolute; inset: 0; pointer-events: none; }
 .hero {
@@ -105,7 +103,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   align-items: center;
   gap: 9px;
   border: 1px solid #ffe89872;
-  background: #172638ad;
+  background: #14202dad;
   border-radius: 5px;
   padding: 7px 10px;
   color: #ffe49a;
@@ -160,8 +158,8 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
 }
 .primary:hover:not(:disabled) { background: #ffda67; }
 .primary:disabled { opacity: 0.68; }
-.secondary { background: #152434c9; border: 1px solid #ffffff50; color: var(--paper); }
-.secondary:hover { background: #263e4f; }
+.secondary { background: #14202dc9; border: 1px solid #ffffff50; color: var(--paper); }
+.secondary:hover { background: #2b3846; }
 #play-icon { font-size: 15px; }
 .start-meta {
   margin-top: 13px;
@@ -195,7 +193,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   left: clamp(18px, 4.1vw, 76px);
   right: clamp(18px, 4.1vw, 76px);
   padding: 13px 15px 15px;
-  background: #101b2ced;
+  background: #101c2bed;
   border: 1px solid #e7f5f84a;
   border-radius: 14px;
   box-shadow: 0 15px 35px #07101c75;
@@ -213,14 +211,14 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   align-items: center;
   gap: 7px;
   border: 1px solid #e4eff927;
-  background: #19273a;
+  background: #1d2936;
   border-radius: 8px;
   padding: 9px 7px;
   text-align: left;
   overflow: hidden;
 }
-.stage:disabled { color: #c5cfde; background: #172334; }
-.stage.is-current { border-color: var(--stage-color); background: #2d3134; box-shadow: inset 0 0 0 1px #ffcb3935; }
+.stage:disabled { color: #c5cfde; background: #141f2b; }
+.stage.is-current { border-color: var(--stage-color); background: #2b3846; box-shadow: inset 0 0 0 1px #ffcb3935; }
 .stage.is-current::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--stage-color); }
 .stage:not(:disabled):hover { background: #34404d; }
 .stage-icon {
@@ -229,7 +227,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   width: 33px;
   height: 33px;
   border-radius: 7px;
-  background: color-mix(in srgb, var(--stage-color) 14%, #1b2639);
+  background: color-mix(in srgb, var(--stage-color) 14%, #141f2b);
   color: var(--stage-color);
   font-size: 18px;
 }
@@ -242,7 +240,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
 .hud { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .race-card, .time-card, .score-card {
   position: absolute;
-  background: #101e32e5;
+  background: #c95a08e5;
   border: 1px solid #ffffff46;
   border-radius: 11px;
   box-shadow: 0 6px 16px #0c15263d;
@@ -261,7 +259,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
 .gold-stud { width: 24px; height: 24px; border-radius: 50%; border: 3px solid #dd912b; background: #ffd84d; box-shadow: inset 0 0 0 4px #ffc336; }
 .progress-track { position: absolute; left: 50%; transform: translateX(-50%); top: 105px; width: min(320px, 35vw); }
 .progress-track > div:first-child { display: flex; justify-content: space-between; margin-bottom: 5px; color: white; font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-shadow: 0 2px 5px #102030; }
-.progress-rail { height: 8px; border: 1px solid #fff9; border-radius: 20px; overflow: hidden; background: #172638a9; }
+.progress-rail { height: 8px; border: 1px solid #fff9; border-radius: 20px; overflow: hidden; background: #c95a08a9; }
 .progress-rail i { display: block; height: 100%; width: 0%; background: var(--gold); }
 .prompt {
   position: absolute;
@@ -274,7 +272,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   padding: 7px 15px 7px 8px;
   border: 1px solid #ffe28c9c;
   border-radius: 9px;
-  background: #192638f0;
+  background: #c95a08f0;
   white-space: nowrap;
 }
 .prompt > span { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 6px; background: #ffd155; color: #142135; }
@@ -293,7 +291,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   padding: 9px 12px;
   border: 1px solid #c5deee49;
   border-radius: 9px;
-  background: #122036de;
+  background: #c95a08de;
   font-size: 12px;
   color: #e7eaf1;
 }
@@ -334,7 +332,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   display: grid;
   place-items: center;
   padding: 16px;
-  background: #0a1425b5;
+  background: #b84f06b5;
 }
 .dialog {
   max-height: calc(100dvh - 32px);
@@ -343,7 +341,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   padding: clamp(19px, 4vh, 34px);
   border: 1px solid #ffffff42;
   border-radius: 18px;
-  background: #152338;
+  background: #c95a08;
   text-align: center;
   box-shadow: 0 18px 70px #070c17ad;
 }
@@ -352,7 +350,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
 .dialog h2 { margin: 8px 0 11px; font: 600 clamp(38px, 7vh, 67px)/0.94 var(--display); letter-spacing: 0.02em; text-transform: uppercase; }
 .dialog p { margin: 0 auto 17px; max-width: 31ch; color: #d6e0eb; font-size: 16px; line-height: 1.4; }
 .results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
-.results div { border: 1px solid var(--border); background: #1c2d44; border-radius: 8px; padding: 9px 4px; }
+.results div { border: 1px solid var(--border); background: #e8740c; border-radius: 8px; padding: 9px 4px; }
 .results small, .results strong { display: block; }
 .results small { color: #c0cfde; font-size: 10px; letter-spacing: 0.07em; }
 .results strong { margin-top: 4px; color: var(--gold); font-size: 18px; }
@@ -361,7 +359,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
 .text-button { grid-column: 1 / -1; padding: 7px; border: 0; background: transparent; color: #d2ddeb; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .panel[data-finale] {
   align-items: end;
-  background: linear-gradient(0deg, #07101ce0 2%, #07101c40 46%, transparent 78%);
+  background: linear-gradient(0deg, #b84f06e0 2%, #d9620a40 46%, transparent 78%);
   padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 .panel[data-finale] .dialog {
@@ -370,7 +368,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   width: min(100%, 505px);
   padding: clamp(13px, 3.5vh, 32px);
   border-color: #ffd77880;
-  background: radial-gradient(ellipse at top, #483921, #162338 68%);
+  background: radial-gradient(ellipse at top, #f5a623, #c95a08 68%);
   box-shadow: 0 22px 60px #050b19ac, inset 0 1px 0 #fff1af52;
   animation: victory-panel-in 500ms cubic-bezier(.2, .75, .2, 1) both;
 }
@@ -386,7 +384,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
 .panel[data-finale] h2 { color: #fff0ba; font-size: clamp(34px, 6.7vh, 65px); }
 .panel[data-finale] p { margin-bottom: 12px; }
 .panel[data-finale] .results { margin-bottom: 13px; }
-.panel[data-finale] .results div { background: #121b2bc9; border-color: #ffde8b38; }
+.panel[data-finale] .results div { background: #c95a08c9; border-color: #ffde8b38; }
 .panel[data-finale] .dialog-actions { gap: 8px; }
 .panel[data-finale] .dialog-actions button { padding-inline: 8px; }
 .victory-confetti { display: none; }
@@ -422,7 +420,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   .panel[data-finale] {
     place-items: center end;
     padding-inline: clamp(24px, 6vw, 100px);
-    background: linear-gradient(90deg, #0a142219, #0a142236 48%, #0a1425b0 100%);
+    background: linear-gradient(90deg, #e8740c19, #e8740c36 48%, #d9620ab0 100%);
   }
   .panel[data-finale] .dialog {
     width: min(45vw, 505px);
@@ -444,7 +442,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   padding: 7px 13px;
   border: 1px solid #ffffff48;
   border-radius: 7px;
-  background: #142338ed;
+  background: #c95a08ed;
   color: #fff1cc;
   font-size: 13px;
   font-weight: 900;
@@ -538,7 +536,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
     min-height: 50px;
     border: 1px solid #f4f8fe7d;
     border-radius: 11px;
-    background: #172a42e3;
+    background: #c95a08e3;
     font-size: 14px;
     touch-action: none;
     padding: 5px 10px;
@@ -567,7 +565,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   padding: 3px;
   border: 1px solid #e9f4fa65;
   border-radius: 8px;
-  background: #142434e0;
+  background: #14202de0;
 }
 .difficulty-options button {
   min-height: 30px;
@@ -633,7 +631,7 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   min-width: 68px;
   padding: 3px 6px;
   border-radius: 6px;
-  background: #103654;
+  background: #e8740c;
   color: #a1fbff;
   font-size: 13px;
   font-weight: 900;
@@ -683,6 +681,16 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
 #game[data-world="2"] .secondary { background: #2a1236c9; }
 #game[data-world="2"] .secondary:hover { background: #4a1f4e; }
 
+.account-chip {
+  position: fixed; z-index: 8; top: max(20px, env(safe-area-inset-top)); right: calc(clamp(18px, 4.1vw, 76px) + 118px);
+  display: flex; align-items: center; gap: 8px; height: 43px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid #f0f7fc50; background: #d9620ac7; color: #f9f4e5; font-size: 12px; font-weight: 800;
+}
+.account-chip span { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gold, #ffca39); }
+.account-chip button { border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+body:has(#game[data-view="race"]) .account-chip, body:has(.shop:not([hidden])) .account-chip { display: none; }
+@media (max-width: 540px) { .account-chip { top: 68px; right: 13px; height: 34px; } .account-chip span { display: none; } }
+
 .difficulty + .difficulty { margin-top: 10px; }
 #world-options { grid-template-columns: repeat(2, auto); min-width: 0; }
 #world-note { display: block; margin-top: 6px; max-width: 46ch; }
@@ -691,10 +699,10 @@ button svg, .prompt svg { width: 1.25em; height: 1.25em; vertical-align: middle;
   .difficulty { margin-bottom: 8px; }
 }
 
-.shop { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; padding: 16px; background: #0a0a12d9; backdrop-filter: blur(6px); }
+.shop { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; padding: 16px; background: #b84f06d9; backdrop-filter: blur(6px); }
 .shop-card {
   width: min(640px, 100%); max-height: min(720px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 20px;
-  border: 1px solid #ffffff30; border-radius: 14px; background: linear-gradient(160deg, #1d1230f2, #121018f7);
+  border: 1px solid #ffffff30; border-radius: 14px; background: linear-gradient(160deg, #e8740cf2, #c95a08f7);
   box-shadow: 0 0 0 2px #ff7a2e44, 0 24px 60px #000a;
 }
 .shop-head { display: flex; align-items: center; gap: 14px; }
